@@ -12,7 +12,7 @@ HanaAutoCompat checks how modded parts were cloned and which slots already accep
 ## Installation
 
 1. Stop the server and game. Back up your profile and move any previous HanaAutoCompat folder outside the mods directory.
-2. Download **HanaAutoCompat-3.1.0-Install.zip** from Releases. Merge its **user** folder into **SPT_Runtime**.
+2. Download **HanaAutoCompat-3.1.0-Install.zip** from Releases. Extract the ZIP directly into your **SPT game root** (the folder containing `EscapeFromTarkov.exe`). Merge the included `SPT_Runtime` folder with the existing one. Do not extract inside `SPT_Runtime`.
 3. Check for `SPT_Runtime/user/mods/HanaAutoCompat/HanaAutoCompat.dll` and `config.json`. Restart the server after installing or changing mods.
 
 Before removing the mod, detach parts that rely on its added compatibility.
@@ -37,9 +37,9 @@ HANA · [MIT](LICENSE.txt). Based on concepts from AutoCompat Framework 1.3.2 by
 
 **SPT 5.0.x 서버 모드**로, 복제 원본과 기존 장착 필터를 비교해 부품 호환과 충돌 제한을 추가합니다. HANA 아이템 팩이나 별도 클라이언트 플러그인은 필요하지 않습니다.
 
-프로필을 백업하고 Releases에서 **HanaAutoCompat-3.1.0-Install.zip**을 받으세요. 설치 후 DLL 위치는 `SPT_Runtime/user/mods/HanaAutoCompat/HanaAutoCompat.dll`입니다.
+프로필을 백업하고 Releases에서 **HanaAutoCompat-3.1.0-Install.zip**을 받으세요. ZIP을 **게임 루트(`EscapeFromTarkov.exe`가 있는 폴더)**에 바로 풀고 기존 `SPT_Runtime` 폴더와 병합하세요. `SPT_Runtime` 안에서 압축을 풀면 폴더가 중복됩니다. 설치 후 DLL 위치는 `SPT_Runtime/user/mods/HanaAutoCompat/HanaAutoCompat.dll`입니다.
 
-서버와 클라이언트를 종료하고 이전 HanaAutoCompat 폴더를 mods 밖에 백업한다. 설치 ZIP의 user 폴더를 SPT_Runtime에 병합한다. 설정을 변경하지 않았다면 새 모드 추가 후 서버를 다시 시작하면 된다. 제거 전 추가 조합을 분리한다.
+서버와 클라이언트를 종료하고 이전 HanaAutoCompat 폴더를 mods 밖에 백업한다. 설정을 변경하지 않았다면 새 모드 추가 후 서버를 다시 시작하면 된다. 제거 전 추가 조합을 분리한다.
 
 ## 동작
 기동 초기에 서버에 포함된 Harmony로 CustomItemService.CreateItemFromClone의 성공 결과와 원본 ID를 관찰한다. 최종 검사 시 자신의 관찰 코드를 해제한다. 서버 파일 자체는 수정하지 않는다. items, CustomItems 및 일부 HANA JSON의 clone, itemTplToClone, sptID를 함께 읽는다. 등록 후 DB와 순정 DB를 비교한다. 다른 모드가 검사 이후에 바꾸는 내용은 다음 기동 전까지 추적하지 않는다.
