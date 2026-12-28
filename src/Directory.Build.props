@@ -1,0 +1,16 @@
+<Project>
+<PropertyGroup>
+<TargetFramework>net10.0</TargetFramework>
+<DebugType>none</DebugType>
+<Nullable>enable</Nullable>
+<ImplicitUsings>enable</ImplicitUsings>
+<SptRoot Condition="'$(SptRoot)' == ''">D:\5.0</SptRoot>
+</PropertyGroup>
+<ItemGroup><Reference Include="$(SptRoot)\SPT_Runtime\0Harmony.dll" Private="false" />
+<Using Include="System.IO.Path" Alias="Path" />
+<Reference Include="$(SptRoot)\SPT_Runtime\SPTarkov.*.dll;$(SptRoot)\SPT_Runtime\SemanticVersioning.dll" Private="false" />
+<None Include="mod\**\*" Link="%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+</ItemGroup>
+</Project>
+
+
