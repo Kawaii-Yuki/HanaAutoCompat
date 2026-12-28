@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/HanaAutoCompat.png" alt="HanaAutoCompat logo" width="240">
+</p>
+
 # HanaAutoCompat
 
 **SPT 5.0.x · Server mod · MIT**  
