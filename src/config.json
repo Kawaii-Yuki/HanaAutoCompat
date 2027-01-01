@@ -1,1 +1,36 @@
-{"enabled":true,"dryRun":false,"deny":[],"groups":[],"discover":["mod_foregrip","mod_pistol_grip","mod_tactical","mod_scope","mod_sight_front","mod_sight_rear"]}
+{
+  "enabled": true,
+  "dryRun": false,
+  "deny": [],
+  "groups": [],
+  "discover": [
+    "mod_foregrip",
+    "mod_pistol_grip",
+    "mod_tactical",
+    "mod_scope",
+    "mod_sight_front",
+    "mod_sight_rear"
+  ],
+  "variants": [
+    "mount",
+    "scope",
+    "tactical",
+    "muzzle",
+    "stock",
+    "handguard",
+    "barrel",
+    "gas_block",
+    "charge",
+    "reciever",
+    "receiver",
+    "magazine",
+    "bipod",
+    "launcher",
+    "pistolgrip",
+    "pistol_grip",
+    "pistol_grip_akms",
+    "foregrip",
+    "sight_front",
+    "sight_rear"
+  ]
+}

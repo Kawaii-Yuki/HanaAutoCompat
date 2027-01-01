@@ -9,7 +9,7 @@ namespace HanaAutoCompat;
 public record Part(string id,string path,string parent);
 public record Rule(Part anchor, Part variant);
 public record Group(Part[] targets, Part[] references, Rule[] rules);
-public record Config(bool enabled,bool dryRun,string[] deny,Group[] groups, string[]? discover=null);
+public record Config(bool enabled,bool dryRun,string[] deny,Group[] groups, string[]? discover=null,string[]? variants=null);
 
 [Injectable(TypePriority=9900000)]
 public partial class Compatibility(TemplateTable db,JsonUtil json):IOnLoad
@@ -130,4 +130,3 @@ public partial class Compatibility(TemplateTable db,JsonUtil json):IOnLoad
         }
     }
 }
-

@@ -219,23 +219,48 @@ public partial class Compatibility
                 }
             }
         }
+        var variants=(cfg.variants??[]).ToHashSet();
+        bool Extended(string key)=>variants.Contains(System.Text.RegularExpressions.Regex.Replace(key,@"^mod_|_?[0-9]+$",""));
+        var families=new HashSet<string>{"Mount","FlashHider","MuzzleCombo","Silencer","AssaultScope","CompactCollimator","OpticScope","SpecialScope","Bipod","Gasblock","Charge","Launcher","Magazine","Stock","Barrel","Handguard","Receiver","PistolGrip","Collimator","IronSight","Foregrip","TacticalCombo","AuxiliaryMod"};
+        var classes=vanilla.RootElement.EnumerateObject().Where(x=>x.Value.TryGetProperty("_name",out var n)&&families.Contains(n.GetString()!)).Select(x=>x.Name).ToHashSet();
+        static bool SameAmmo(JsonElement a,JsonElement b){
+            foreach(var k in new[]{"magAnimationIndex","ReloadMagType","IsMagazineWithBelt"})
+                if(a.TryGetProperty(k,out var x)!=b.TryGetProperty(k,out var y)||x.ValueKind!=JsonValueKind.Undefined&&x.GetRawText()!=y.GetRawText())return false;
+            if(!a.TryGetProperty("ReloadMagType",out var type)||type.GetString()!="ExternalMagazine")return false;
+            if(!a.TryGetProperty("Cartridges",out var ca)||!b.TryGetProperty("Cartridges",out var cb)||
+                ca.ValueKind!=JsonValueKind.Array||cb.ValueKind!=JsonValueKind.Array||ca.GetArrayLength()!=1||cb.GetArrayLength()!=1)return false;
+            return ca[0].GetProperty("_props").GetProperty("filters").GetRawText()==cb[0].GetProperty("_props").GetProperty("filters").GetRawText();
+        }
+        var extra=new HashSet<string>();
         var accepted=new Dictionary<string,List<(string part,string mode,int refs)>>();
         foreach(var (part,source) in origins)
         {
             if(stock.Contains(part)||blocked.Contains(part)||deny.Contains(part)||deny.Contains(source)||
                !live.TryGetValue(part,out var child)||!live.TryGetValue(source,out var parent)||
-               child.Parent!=parent.Parent||!native.TryGetValue(source,out var required)||required.Count<10||
-               !Classes.Any(x=>enabled.Contains(x.Key)&&x.Value==child.Parent.ToString())||
+               child.Parent!=parent.Parent||!native.TryGetValue(source,out var required)||required.Count==0||
                child.Properties is not {} cp||parent.Properties is not {} pp||ReferenceEquals(cp,pp)||
-               cp.Slots?.Any()==true||pp.Slots?.Any()==true||cp.Prefab?.Path is not {Length:>0} path||
+               cp.Prefab?.Path is not {Length:>0} path||
                pp.Prefab?.Path is not {Length:>0} orig)continue;
             var id=new MongoId(part);
             int matched=required.Count(pair=>live.TryGetValue(pair.Item1,out var t)&&
                 t.Properties?.Slots?.Any(s=>s.Name==pair.Item2&&s.Properties?.Filters?.Any(f=>f.Filter?.Contains(id)==true)==true)==true);
             bool retex=Path.GetFileName(path)==Path.GetFileNameWithoutExtension(orig)+"_retex.bundle"&&matched>=5;
-            if(matched!=required.Count&&!retex)continue;
+            bool standard=required.Count>=10&&Classes.Any(x=>enabled.Contains(x.Key)&&x.Value==child.Parent.ToString())&&
+                cp.Slots?.Any()!=true&&pp.Slots?.Any()!=true&&(matched==required.Count||retex);
+            if(!standard){
+                if(!classes.Contains(child.Parent.ToString())||!required.Any(x=>Extended(x.Item2))||
+                   (matched!=required.Count && !(path==orig&&matched==0))||
+                   (required.Count<5&&path!=orig)||string.IsNullOrWhiteSpace(path)||string.IsNullOrWhiteSpace(orig))continue;
+                if(!(cp.Slots??[]).Select(s=>s.Name).Order().SequenceEqual((pp.Slots??[]).Select(s=>s.Name).Order()))continue;
+                if(child.Parent.ToString()=="5448bc234bdc2d3c308b4569"){
+                    using var left=JsonDocument.Parse(json.Serialize(cp)!);
+                    using var right=JsonDocument.Parse(json.Serialize(pp)!);
+                    if(!SameAmmo(left.RootElement,right.RootElement))continue;
+                }
+                extra.Add(part);
+            }
             if(!accepted.TryGetValue(source,out var parts))accepted[source]=parts=new();
-            parts.Add((part,retex?"retex":"all-stock",matched));
+            parts.Add((part,matched==0?"same-prefab":retex?"retex":"all-stock",matched));
         }
         foreach(var (host,t) in live)
         {
@@ -243,21 +268,27 @@ public partial class Compatibility
             foreach(var slot in slots)
             {
                 var name=slot.Name;
-                if(name==null||!System.Text.RegularExpressions.Regex.IsMatch(name,@"^mod_(tactical|scope|mount|sight_front|sight_rear|foregrip|pistol_grip)(_?[0-9]+)?$")||
+                if(name==null||!Extended(name)&&!System.Text.RegularExpressions.Regex.IsMatch(name,@"^mod_(tactical|scope|mount|sight_front|sight_rear|foregrip|pistol_grip)(_?[0-9]+)?$")||
                    slots.Count(q=>q.Name==name)!=1||slot.Properties?.Filters?.ToArray() is not [var filter]||
-                   filter.Filter is not {} list||shared.Contains(list)||filter.Shift!=0)continue;
+                   filter.Filter is not {} list||shared.Contains(list)||name!="mod_magazine"&&filter.Shift!=0)continue;
                 foreach(var srcId in list)
                 {
                     var source=srcId.ToString();
                     if(!accepted.TryGetValue(source,out var parts)||Blocks(host,source)||Blocks(source,host))continue;
                     using var doc=JsonDocument.Parse(json.Serialize(slot)!);
                     var root=doc.RootElement;
-                    if(!root.TryGetProperty("_proto",out var proto)||proto.GetString()!="55d30c4c4bdc2db4468b457e"||
+                    var mag=name=="mod_magazine";
+                    var shape=root.GetProperty("_props").GetProperty("filters")[0];
+                    if(mag&&(!shape.TryGetProperty("AnimationIndex",out var index)||index.GetInt32()!=-1))continue;
+                    if(!root.TryGetProperty("_proto",out var proto)||proto.GetString()!=(mag?"55d30c394bdc2dae468b4577":"55d30c4c4bdc2db4468b457e")||
                        new[]{"_required","_isPlateSlot","_isPatronSlot","_mergeSlotWithChildren"}.Any(k=>!root.TryGetProperty(k,out var flag)||flag.ValueKind!=JsonValueKind.False)||
-                       root.GetProperty("_props").GetProperty("filters")[0].EnumerateObject().Any(x=>x.Name!="Filter"&&x.Name!="Shift"))continue;
+                       shape.EnumerateObject().Any(x=>x.Name!="Filter"&&x.Name!=(mag?"AnimationIndex":"Shift")))continue;
                     foreach(var (part,mode,count) in parts)
                     {
                         var id=new MongoId(part);
+                        if(mag&&(live[part].Parent.ToString()!="5448bc234bdc2d3c308b4569"||!extra.Contains(part)))continue;
+                        if(extra.Contains(part)&&(!Extended(name)||stock.Contains(host)&&count!=0||host==source||
+                            live[part].Properties!.Slots?.Any(s=>s.Properties?.Filters?.Any(f=>f.Filter?.Contains(new MongoId(host))==true)==true)==true))continue;
                         if(part==host||list.Contains(id)||Blocks(host,part)||Blocks(part,host))continue;
                         var key=host+" "+name+" "+part;
                         if(!plan.TryAdd(key,()=>list.Add(id)))continue;
@@ -286,7 +317,3 @@ public partial class Compatibility
         log.Add($"templates={live.Count} origins={origins.Count} optouts={blocked.Count}");
     }
 }
-
-
-
-
